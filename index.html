@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>아테네 학당 — 작업치료 AI 연구팀 생성기</title>
+  <title>index</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
@@ -639,7 +639,7 @@ ${INTEGRITY_RULES}
 
     function drawScholar(ctx, x, y, robeColor, accentColor, hairColor, pose, stepPhase, facing) {
       const walkStep = Math.floor(stepPhase) % 4;
-      const isMoving = (pose === "walk_scroll" || pose === "pace_book" || pose === "stroll_up" || pose === "stroll_out");
+      const isMoving = true;
       const bob = isMoving ? ((walkStep === 1 || walkStep === 3) ? -1 : 0) : ((walkStep % 2 === 0) ? 0 : -1);
       const sy = y + bob;
       const dir = facing || 1;
@@ -771,16 +771,16 @@ ${INTEGRITY_RULES}
         { pct: 100, msg: "✨ 아테네 학당의 8인 학자가 연구팀 설계를 마쳤습니다!" }
       ];
 
-      // 8명의 부지런히 움직이는 아테네 학당 도트 학자들 (이동 경로 포함)
+      // 8명의 아테네 학당 도트 학자들이 화면 곳곳을 종종걸음으로 부지런히 이동
       const scholars = [
-        { baseX: 146, baseY: 66, rangeX: 8,  speed: 0.9,  phase: 0.0, robe: "#DC2626", acc: "#FCA5A5", hair: "#E2E8F0", pose: "stroll_up",   tag: "ICF" },
-        { baseX: 174, baseY: 66, rangeX: 8,  speed: 0.9,  phase: 0.4, robe: "#2563EB", acc: "#93C5FD", hair: "#92400E", pose: "stroll_out",  tag: "EBP" },
-        { baseX: 90,  baseY: 78, rangeX: 34, speed: 1.9,  phase: 0.2, robe: "#059669", acc: "#6EE7B7", hair: "#64748B", pose: "walk_scroll", tag: "MeSH" },
-        { baseX: 230, baseY: 78, rangeX: 28, speed: 1.5,  phase: 1.7, robe: "#7C3AED", acc: "#C4B5FD", hair: "#475569", pose: "pace_book",   tag: "PRISMA" },
-        { baseX: 52,  baseY: 120, rangeX: 4, speed: 1.2,  phase: 0.8, robe: "#D97706", acc: "#FCD34D", hair: "#78350F", pose: "debate",      tag: "OTPF" },
-        { baseX: 118, baseY: 124, rangeX: 0, speed: 2.2,  phase: 0.0, robe: "#0F766E", acc: "#5EEAD4", hair: "#334155", pose: "write",       tag: "p<.05" },
-        { baseX: 202, baseY: 124, rangeX: 0, speed: 2.0,  phase: 1.1, robe: "#0284C7", acc: "#7DD3FC", hair: "#475569", pose: "graph",       tag: "KG" },
-        { baseX: 268, baseY: 120, rangeX: 6, speed: 1.6,  phase: 2.3, robe: "#BE185D", acc: "#F9A8D4", hair: "#1E293B", pose: "magnify",     tag: "APA7" }
+        { baseX: 138, baseY: 64, rangeX: 24, speed: 2.3,  phase: 0.0, robe: "#DC2626", acc: "#FCA5A5", hair: "#E2E8F0", pose: "stroll_up",   tag: "ICF" },
+        { baseX: 182, baseY: 64, rangeX: 24, speed: 2.3,  phase: 0.6, robe: "#2563EB", acc: "#93C5FD", hair: "#92400E", pose: "stroll_out",  tag: "EBP" },
+        { baseX: 105, baseY: 82, rangeX: 64, speed: 3.1,  phase: 0.2, robe: "#059669", acc: "#6EE7B7", hair: "#64748B", pose: "walk_scroll", tag: "MeSH" },
+        { baseX: 215, baseY: 82, rangeX: 58, speed: 2.7,  phase: 1.7, robe: "#7C3AED", acc: "#C4B5FD", hair: "#475569", pose: "pace_book",   tag: "PRISMA" },
+        { baseX: 60,  baseY: 120, rangeX: 28, speed: 2.9, phase: 0.8, robe: "#D97706", acc: "#FCD34D", hair: "#78350F", pose: "walk_scroll", tag: "OTPF" },
+        { baseX: 124, baseY: 124, rangeX: 16, speed: 3.2, phase: 0.0, robe: "#0F766E", acc: "#5EEAD4", hair: "#334155", pose: "write",       tag: "p<.05" },
+        { baseX: 196, baseY: 124, rangeX: 18, speed: 2.8, phase: 1.1, robe: "#0284C7", acc: "#7DD3FC", hair: "#475569", pose: "graph",       tag: "KG" },
+        { baseX: 260, baseY: 120, rangeX: 34, speed: 2.6, phase: 2.3, robe: "#BE185D", acc: "#F9A8D4", hair: "#1E293B", pose: "magnify",     tag: "APA7" }
       ];
 
       // 떠다니는 연구 아이디어/체크 파티클
@@ -833,7 +833,7 @@ ${INTEGRITY_RULES}
           const wave = Math.sin(sec * sc.speed + sc.phase);
           const vel = Math.cos(sec * sc.speed + sc.phase);
           const curX = sc.baseX + wave * sc.rangeX;
-          const curY = sc.baseY + (sc.rangeX > 10 ? Math.abs(Math.sin(sec * 6 + idx)) * -1.2 : 0);
+          const curY = sc.baseY + Math.abs(Math.sin(sec * 8 + idx)) * -2.6;
           const facing = vel >= 0 ? 1 : -1;
           const stepPhase = sec * (sc.speed * 4.2) + idx;
           drawScholar(ctx, curX, curY, sc.robe, sc.acc, sc.hair, sc.pose, stepPhase, facing);
