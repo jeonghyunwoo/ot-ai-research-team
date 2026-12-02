@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아테네 학당 — 작업치료 AI 연구팀 생성기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      background-color: #FFFFFF;
+      color: #111827;
+    }
+    canvas.pixel-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .fade-up {
+      animation: fadeUp 0.35s ease-out both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pop-in {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    pre.prompt-pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+  <!-- 토스트 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-lg"></div>
+
+  <!-- 미니멀 상단 바 -->
+  <header class="w-full border-b border-slate-100 bg-white/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-5 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-600 inline-block"></span>
+        <span class="font-bold text-sm sm:text-base tracking-tight text-slate-900">작업치료 AI 연구팀 · 소크라테스 문답</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="stage-indicator" class="text-xs font-medium text-slate-400">문답 1 / 5</span>
+        <button type="button" id="btn-top-restart" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors">처음으로</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-5 py-8 sm:py-12">
+
+    <!-- [화면 1] 소크라테스 문답 화면 -->
+    <section id="view-socrates" class="space-y-6">
+      <div class="text-center space-y-2 pb-2">
+        <p class="text-xs font-semibold tracking-widest uppercase text-teal-700">Socratic Research Dialogue</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">질문에 답하면 AI 연구팀을 설계해 드립니다</h1>
+        <p class="text-sm text-slate-500">복잡한 양식 없이, 짧은 문답만으로 작업치료 온톨로지·지식그래프·8인 에이전트 프롬프트를 완성합니다.</p>
+      </div>
+
+      <!-- 진행률 바 -->
+      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 20%;"></div>
+      </div>
+
+      <!-- 대화 기록 영역 -->
+      <div id="chat-log" class="space-y-4"></div>
+
+      <!-- 현재 질문 선택지 & 입력 영역 -->
+      <div id="input-dock" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+        <div id="quick-chips" class="flex flex-wrap gap-2"></div>
+        <form id="socrates-form" class="flex gap-2">
+          <input id="socrates-input" type="text" autocomplete="off"
+            class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600"
+            placeholder="직접 입력하거나 위의 선택지를 눌러주세요..." />
+          <button type="submit" id="btn-send"
+            class="bg-slate-900 hover:bg-teal-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap">
+            답변하기
+          </button>
+        </form>
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-0.5">
+          <span id="step-hint">논문 주제 한 줄만 입력해도 시작할 수 있습니다.</span>
+          <button type="button" id="btn-fast-generate" class="hidden text-teal-700 hover:text-teal-900 font-semibold underline underline-offset-2">
+            나머지는 AI 추천으로 바로 생성하기 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- [화면 2] 아테네 학당 도트(픽셀아트) 연구 중 애니메이션 화면 -->
+    <section id="view-athens" class="hidden min-h-[65vh] flex flex-col items-center justify-center text-center space-y-6 py-6 bg-white">
+      <div class="space-y-1">
+        <p class="text-xs font-semibold tracking-widest uppercase text-teal-700">The School of Athens · AI Research Team</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">아테네 학당의 학자들이 부지런히 연구 중입니다</h2>
+      </div>
+
+      <!-- 순백 배경 위 도트 아테네 학당 캔버스 -->
+      <div class="w-full max-w-2xl bg-white rounded-2xl border border-slate-100 p-3 flex items-center justify-center">
+        <canvas id="athens-canvas" width="320" height="170" class="pixel-canvas w-full h-auto max-h-[340px] rounded-xl"></canvas>
+      </div>
+
+      <!-- 현재 연구 진행 상태 -->
+      <div class="w-full max-w-md space-y-2.5">
+        <div id="athens-status" class="text-sm font-semibold text-slate-700 min-h-[22px]">① 연구팀장이 소크라테스 문답 내용을 정리하고 있습니다…</div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="athens-progress" class="h-full bg-teal-600 rounded-full transition-all duration-200" style="width: 5%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span id="athens-sub">ICF · MeSH 온톨로지 및 8인 에이전트 구성 중</span>
+          <button type="button" id="btn-skip-anim" class="text-slate-500 hover:text-slate-900 underline underline-offset-2">바로 결과 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- [화면 3] 짜잔! 최종 결과물(복사 중심) 화면 -->
+    <section id="view-result" class="hidden space-y-6 pop-in">
+      <!-- 짜잔 헤더 -->
+      <div class="text-center space-y-2 py-2">
+        <span class="inline-block px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold tracking-wide">✨ 짜잔! 연구팀 설계 완료</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">바로 복사해서 쓰는 AI 연구팀 프롬프트</h2>
+        <p id="result-summary-line" class="text-sm text-slate-500"></p>
+      </div>
+
+      <!-- 깔끔한 결과 모드 선택 탭 -->
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" data-rmode="chatgpt" class="rmode-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-900 text-white transition-colors">ChatGPT 통합 프롬프트</button>
+        <button type="button" data-rmode="claude" class="rmode-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">Claude 통합 프롬프트</button>
+        <button type="button" data-rmode="agents" class="rmode-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">8인 에이전트 개별 복사</button>
+        <button type="button" data-rmode="ontology" class="rmode-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">온톨로지 · 실행계획</button>
+      </div>
+
+      <!-- 메인 복사 카드 (ChatGPT / Claude) -->
+      <div id="result-main-card" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="card-title" class="text-sm sm:text-base font-bold text-slate-900">ChatGPT용 통합 프롬프트</h3>
+            <p id="card-desc" class="text-xs text-slate-500 mt-0.5">ChatGPT 새 대화창에 그대로 붙여넣고 '1단계 시작'을 입력하면 8인 연구팀이 가동됩니다.</p>
+          </div>
+          <button type="button" id="btn-copy-main"
+            class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition-colors">
+            프롬프트 전체 복사
+          </button>
+        </div>
+        <div class="p-5 max-h-[480px] overflow-y-auto bg-slate-950 text-slate-100">
+          <pre id="main-prompt-pre" class="prompt-pre"></pre>
+        </div>
+      </div>
+
+      <!-- 8인 에이전트 개별 복사 영역 -->
+      <div id="result-agents-card" class="hidden space-y-3"></div>
+
+      <!-- 온톨로지 · 지식그래프 관계 · 단계별 실행계획 요약 영역 -->
+      <div id="result-ontology-card" class="hidden space-y-4"></div>
+
+      <!-- 하단 저장 및 다시 하기 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="dl-md" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Markdown 저장 (.md)</button>
+          <button type="button" id="dl-txt" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">TXT 저장 (.txt)</button>
+          <button type="button" id="dl-json" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">JSON 저장 (.json)</button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-replay-athens" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold">아테네 학당 다시 보기</button>
+          <button type="button" id="btn-restart" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">새 주제로 문답하기</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* ========================
+       1. 작업치료 도메인 지식베이스
+       ======================== */
+    const RESEARCH_TYPES = {
+      "실험연구 (RCT / 유사실험)": { guideline: "CONSORT 2010 / TREND", stats: "혼합설계 반복측정 분산분석(Mixed ANOVA), ANCOVA, 효과크기(Cohen's d)", focus: "무작위 배정, 평가자 눈가림, 중재 충실도(TIDieR), IRB·임상시험 등록", dbs: "PubMed, CINAHL, Cochrane CENTRAL, Web of Science, RISS, KCI" },
+      "체계적 문헌고찰": { guideline: "PRISMA 2020", stats: "정성적 근거 합성, 비뚤림 위험 평가(RoB 2.0 / ROBINS-I), GRADE", focus: "PROSPERO 등록, PICO 검색식, 2인 독립 선별, PRISMA 흐름도", dbs: "PubMed, Embase, CINAHL, Cochrane Library, Web of Science, RISS" },
+      "메타분석": { guideline: "PRISMA 2020 + 메타분석 보고지침", stats: "표준화 평균차(Hedges' g/SMD), 랜덤효과모형, 이질성(I²), 출판편향(Egger's test)", focus: "PROSPERO 등록, 효과크기 추출 표준화, Forest/Funnel plot", dbs: "PubMed, Embase, CINAHL, Cochrane CENTRAL, Web of Science, RISS" },
+      "설문·횡단연구": { guideline: "STROBE / CHERRIES", stats: "기술통계, 상관분석, 다중/로지스틱 회귀분석, 매개·조절효과, Cronbach's alpha", focus: "G*Power 표본크기 산출, 설문 타당도 검증, 무응답 편향 관리, IRB", dbs: "PubMed, CINAHL, Web of Science, Scopus, RISS, KCI" },
+      "질적연구": { guideline: "COREQ / SRQR", stats: "주제분석(Thematic Analysis), 현상학적 분석(Colaizzi/Giorgi), 삼각검증, 참여자 확인", focus: "목적적 표집, 반구조화 면담 가이드, 자료 포화, 연구자 성찰성", dbs: "PubMed, CINAHL, PsycINFO, Web of Science, RISS, KCI" }
+    };
+
+    const DOMAINS = {
+      stroke: {
+        label: "뇌졸중·신경계 상지재활",
+        keywords: ["뇌졸중", "편마비", "상지", "가상현실", "vr", "로봇", "거울치료", "cimt", "과제지향", "stroke"],
+        popOptions: ["아급성기 뇌졸중 편마비 성인 환자", "만성기 뇌졸중 지역사회 환자", "재활병원 입원 중 뇌졸중 환자"],
+        assessOptions: ["FMA-UE + K-MBI + COPM (표준 세트)", "ARAT + Box and Block Test + FIM", "AI 추천 도구로 자동 구성"],
+        journal: "American Journal of Occupational Therapy (AJOT, SSCI/SCIE)",
+        concepts: [
+          { term: "뇌졸중 상지 편마비", cat: "대상·질환", icf: "s110 / b7302", mesh: "Stroke / Hemiplegia" },
+          { term: "과제지향적·디지털 작업치료", cat: "작업치료 중재", icf: "d445 / e125", mesh: "Occupational Therapy" },
+          { term: "FMA-UE · K-MBI · COPM", cat: "평가도구", icf: "b730 / d510-d570", mesh: "Disability Evaluation" },
+          { term: "상지 운동기능 및 ADL 독립성", cat: "결과변수", icf: "b760 / d230", mesh: "Activities of Daily Living" }
+        ],
+        relations: [
+          { s: "뇌졸중", r: "유발함", t: "상지기능 저하", ev: "문헌 확인" },
+          { s: "과제지향적 작업치료", r: "개선함", t: "상지기능 및 ADL 독립성", ev: "문헌 확인" },
+          { s: "FMA-UE / K-MBI", r: "평가함", t: "상지 운동회복 및 일상생활", ev: "문헌 확인" },
+          { s: "몰입형 피드백 중재", r: "증폭 가능", t: "신경가소성 및 작업수행 만족도", ev: "AI 가설 제안" }
+        ]
+      },
+      cognitive: {
+        label: "치매·경도인지장애 인지재활",
+        keywords: ["치매", "인지", "경도인지장애", "mci", "알츠하이머", "실행기능", "기억", "iadl", "dementia"],
+        popOptions: ["지역사회 거주 경도인지장애(MCI) 노인", "치매안심센터 이용 초기 치매 노인", "주간보호센터 이용 고령자"],
+        assessOptions: ["MoCA-K + K-IADL + COPM (표준 세트)", "K-MMSE-2 + Trail Making Test + 삶의 질", "AI 추천 도구로 자동 구성"],
+        journal: "대한작업치료학회지 (KCI)",
+        concepts: [
+          { term: "경도인지장애·초기 치매 노인", cat: "대상·질환", icf: "b144 / b164", mesh: "Cognitive Dysfunction" },
+          { term: "작업기반 인지재활 프로그램", cat: "작업치료 중재", icf: "d230 / d620", mesh: "Cognitive Remediation" },
+          { term: "MoCA-K · K-IADL · COPM", cat: "평가도구", icf: "b164 / d620-d660", mesh: "Neuropsychological Tests" },
+          { term: "실행기능 및 IADL 독립성", cat: "결과변수", icf: "b164 / d650", mesh: "Independent Living" }
+        ],
+        relations: [
+          { s: "경도인지장애", r: "저하를 보임", t: "실행기능 및 복합 IADL", ev: "문헌 확인" },
+          { s: "작업기반 인지재활", r: "향상시킴", t: "IADL 수행능력", ev: "문헌 확인" },
+          { s: "MoCA-K / K-IADL", r: "평가함", t: "인지기능 및 일상 자립도", ev: "문헌 확인" },
+          { s: "실행기능 향상", r: "매개 가능", t: "장기 인지예비능 및 지역사회 유지", ev: "AI 가설 제안" }
+        ]
+      },
+      pediatric: {
+        label: "아동발달·감각통합 작업치료",
+        keywords: ["아동", "소아", "자폐", "asd", "adhd", "감각통합", "발달", "놀이", "학교", "sensory"],
+        popOptions: ["만 4~10세 자폐스펙트럼장애(ASD) 아동", "감각처리 어려움을 가진 학령기 아동", "발달지연 영유아 및 보호자"],
+        assessOptions: ["Sensory Profile-2 + GAS + BOT-2 (표준 세트)", "PEDI-CAT + COPM + 부모 양육효능감", "AI 추천 도구로 자동 구성"],
+        journal: "American Journal of Occupational Therapy (AJOT, SSCI/SCIE)",
+        concepts: [
+          { term: "자폐스펙트럼·감각처리 어려움 아동", cat: "대상·질환", icf: "b122 / b260", mesh: "Autism Spectrum Disorder" },
+          { term: "Ayres 감각통합·놀이 기반 중재", cat: "작업치료 중재", icf: "e115 / d880", mesh: "Occupational Therapy" },
+          { term: "Sensory Profile-2 · GAS · BOT-2", cat: "평가도구", icf: "b260-b270 / d880", mesh: "Sensory Thresholds" },
+          { term: "감각조절 및 학교·놀이 작업수행", cat: "결과변수", icf: "d820 / d880", mesh: "Play and Playthings" }
+        ],
+        relations: [
+          { s: "감각처리 어려움", r: "제한함", t: "아동 일상·놀이 참여", ev: "문헌 확인" },
+          { s: "Ayres 감각통합 중재", r: "개선함", t: "감각조절 및 적응반응", ev: "문헌 확인" },
+          { s: "Sensory Profile-2 / GAS", r: "평가함", t: "감각처리 및 개별 작업목표 달성", ev: "문헌 확인" },
+          { s: "부모·교사 환경 코칭 병행", r: "증폭 가능", t: "가정·학교 일반화 효과", ev: "AI 가설 제안" }
+        ]
+      },
+      geriatric: {
+        label: "노인·지역사회 작업치료 및 낙상예방",
+        keywords: ["노인", "고령", "낙상", "지역사회", "주택개조", "환경수정", "사회참여", "노쇠", "운전", "fall", "elderly"],
+        popOptions: ["지역사회 거주 만 65세 이상 낙상 위험 노인", "독거 또는 만성질환 보유 고령자", "복지관·보건소 이용 지역사회 노인"],
+        assessOptions: ["FES-K + Home FAST + TUG + K-IADL", "WHOQOL-BREF + 사회참여 척도 + COPM", "AI 추천 도구로 자동 구성"],
+        journal: "대한작업치료학회지 (KCI)",
+        concepts: [
+          { term: "지역사회 거주 고령자", cat: "대상·질환", icf: "d910", mesh: "Aged" },
+          { term: "가정환경 수정·생활습관 재설계", cat: "작업치료 중재", icf: "e155 / d230", mesh: "Accidental Falls/prevention & control" },
+          { term: "FES-K · Home FAST · TUG", cat: "평가도구", icf: "e155 / d450", mesh: "Self Efficacy" },
+          { term: "낙상 위험 감소 및 사회참여 증진", cat: "결과변수", icf: "d450 / d920", mesh: "Social Participation" }
+        ],
+        relations: [
+          { s: "가정환경 수정 중재", r: "감소시킴", t: "노인 낙상 위험", ev: "문헌 확인" },
+          { s: "Home FAST / FES-K", r: "평가함", t: "주거 안전성 및 낙상 효능감", ev: "문헌 확인" },
+          { s: "생활습관 재설계 통합", r: "증진 가능", t: "장기 지역사회 참여 및 삶의 질", ev: "AI 가설 제안" }
+        ]
+      },
+      general: {
+        label: "작업치료학 일반 연구",
+        keywords: [],
+        popOptions: ["작업수행 제한이 있는 임상·재활 대상자", "지역사회 거주 작업치료 이용자", "작업치료사 또는 보호자(임상가)"],
+        assessOptions: ["COPM + K-MBI(또는 FIM) + WHOQOL-BREF", "영역별 표준화 기능평가 + 만족도 설문", "AI 추천 도구로 자동 구성"],
+        journal: "대한작업치료학회지 (KCI)",
+        concepts: [
+          { term: "작업수행 제한 대상자", cat: "대상·질환", icf: "d230", mesh: "Disabled Persons" },
+          { term: "작업기반 맞춤형 작업치료", cat: "작업치료 중재", icf: "d230 / e115", mesh: "Occupational Therapy" },
+          { term: "COPM · FIM/K-MBI · WHOQOL", cat: "평가도구", icf: "d510-d599 / d920", mesh: "Patient Reported Outcome Measures" },
+          { term: "일상생활 독립성 및 사회참여", cat: "결과변수", icf: "d230 / d910", mesh: "Independent Living" }
+        ],
+        relations: [
+          { s: "작업기반 작업치료 중재", r: "향상시킴", t: "작업수행 및 일상생활 독립성", ev: "문헌 확인" },
+          { s: "COPM / K-MBI", r: "평가함", t: "작업수행도 및 ADL 독립성", ev: "문헌 확인" },
+          { s: "기능 독립성 향상", r: "기여 가능", t: "사회참여 및 삶의 질 증진", ev: "AI 가설 제안" }
+        ]
+      }
+    };
+
+    const INTEGRITY_RULES = `[학술적 신뢰성 및 연구윤리 필수 규칙]
+1. 존재하지 않는 논문, 저자, 학술지, DOI, PMID를 절대 생성(날조)하지 않는다.
+2. 모든 인용 문헌은 실제 PubMed/CrossRef/Google Scholar/KCI에서 확인된 DOI로 검증하고 미확인 항목은 [문헌 검증 필요]로 표시한다.
+3. 실제 선행연구 사실은 [근거 확인], AI 가설·제안은 [AI 추론]으로 엄격히 구분한다.
+4. 통계 결과, p-value, 가상 표본 데이터를 절대 조작·생성하지 않는다.
+5. IRB 승인, 참여자 동의, 개인정보 보호 및 APA 7판 참고문헌 형식을 준수한다.
+6. 연구 유형별 국제 보고지침(PRISMA 2020, CONSORT, STROBE, COREQ 등)을 반영하며, 최종 학술적 판단은 인간 연구자가 수행한다.`;
+
+    /* ========================
+       2. 소크라테스 문답 상태 관리
+       ======================== */
+    let stepIndex = 0; // 0..4 (총 5단계 문답)
+    let answers = { topic: "", population: "", researchType: "", assessments: "", aiLang: "" };
+    let currentBundle = null;
+    let activeResultMode = "chatgpt";
+    let animFrameId = null;
+    let animTimeoutId = null;
+
+    function detectDomain(text) {
+      const lower = (text || "").toLowerCase();
+      let best = "general", bestScore = 0;
+      Object.entries(DOMAINS).forEach(([k, d]) => {
+        if (k === "general") return;
+        const score = d.keywords.reduce((acc, kw) => acc + (lower.includes(kw) ? 1 : 0), 0);
+        if (score > bestScore) { bestScore = score; best = k; }
+      });
+      return best;
+    }
+
+    function detectResearchType(topic) {
+      const t = (topic || "").toLowerCase();
+      if (t.includes("메타분석")) return "메타분석";
+      if (t.includes("체계적") || t.includes("문헌고찰")) return "체계적 문헌고찰";
+      if (t.includes("질적") || t.includes("경험") || t.includes("인터뷰")) return "질적연구";
+      if (t.includes("설문") || t.includes("횡단") || t.includes("실태") || t.includes("영향요인")) return "설문·횡단연구";
+      return "실험연구 (RCT / 유사실험)";
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`${label} 복사되었습니다.`)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(`${label} 복사되었습니다.`);
+      } catch (e) {
+        showToast("복사에 실패했습니다. 텍스트를 직접 선택해 복사해 주세요.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function appendBubble(role, text, sub) {
+      const log = document.getElementById("chat-log");
+      const wrap = document.createElement("div");
+      wrap.className = `fade-up flex ${role === "user" ? "justify-end" : "justify-start"}`;
+      if (role === "socrates") {
+        wrap.innerHTML = `
+          <div class="max-w-[88%] flex items-start gap-3">
+            <div class="w-8 h-8 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-sm shrink-0 mt-0.5" title="소크라테스 안내자">🏛️</div>
+            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 shadow-xs">
+              <p class="text-sm sm:text-[15px] text-slate-800 leading-relaxed font-medium">${escapeHtml(text)}</p>
+              ${sub ? `<p class="text-xs text-slate-400 mt-1">${escapeHtml(sub)}</p>` : ""}
+            </div>
+          </div>`;
+      } else {
+        wrap.innerHTML = `
+          <div class="max-w-[82%] bg-slate-900 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed">
+            ${escapeHtml(text)}
+          </div>`;
+      }
+      log.appendChild(wrap);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }
+
+    function getStepQuestion(idx) {
+      const dom = DOMAINS[detectDomain(answers.topic)];
+      const inferredType = detectResearchType(answers.topic);
+
+      if (idx === 0) {
+        return {
+          q: "안녕하세요. 어떤 작업치료 주제로 학술논문을 탐구해 보고 싶으신가요?",
+          sub: "아직 제목이 완벽하지 않아도 괜찮습니다. 떠오르는 키워드나 주제를 편하게 들려주세요.",
+          chips: [
+            "가상현실 기반 과제지향적 작업치료가 뇌졸중 환자의 상지기능과 일상생활활동에 미치는 효과",
+            "작업기반 인지재활이 경도인지장애 노인의 실행기능과 IADL에 미치는 영향",
+            "Ayres 감각통합 중재가 자폐스펙트럼 아동의 작업수행에 미치는 효과: 메타분석",
+            "가정환경 수정 작업치료가 지역사회 노인의 낙상 효능감과 사회참여에 미치는 영향"
+          ],
+          placeholder: "예: 뇌졸중 환자의 가상현실 상지 작업치료 효과",
+          hint: "주제 한 줄만 입력해도 다음 질문이 연구 분야에 맞춰 자동으로 바뀝니다."
+        };
+      }
+      if (idx === 1) {
+        return {
+          q: `흥미로운 주제네요! (${dom.label} 분야로 이해했습니다.) 이 연구에서 가장 깊이 돕고 싶은 대상자는 누구인가요?`,
+          sub: "대상을 명확히 할수록 ICF 코드와 문헌검색 전략(PICO)이 정교해집니다.",
+          chips: [...dom.popOptions, "AI 추천대로 설정해 주세요"],
+          placeholder: "예: 발병 6개월 이내 아급성기 뇌졸중 환자",
+          hint: "선택지를 누르거나 직접 대상자를 입력해 주세요."
+        };
+      }
+      if (idx === 2) {
+        return {
+          q: `그렇다면 이 연구 질문을 어떤 방법으로 검증해 보고 싶으신가요?`,
+          sub: `주제를 보니 '${inferredType}'가 잘 어울립니다. 다른 방식을 원하시면 골라주세요.`,
+          chips: [
+            `${inferredType} (추천)`,
+            "실험연구 (RCT / 유사실험)",
+            "체계적 문헌고찰",
+            "메타분석",
+            "설문·횡단연구",
+            "질적연구"
+          ].filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 5),
+          placeholder: "예: 실험연구, 체계적 문헌고찰, 질적연구 등",
+          hint: "선택한 연구 유형에 맞춰 PRISMA·CONSORT·COREQ 등 국제 보고지침이 자동 반영됩니다."
+        };
+      }
+      if (idx === 3) {
+        return {
+          q: "중재나 연구 이후 어떤 변화를 어떤 평가도구로 확인하고 싶으신가요?",
+          sub: "아직 정하지 않으셨다면 'AI 추천 도구'를 누르셔도 표준 작업치료 도구를 자동으로 매핑해 드립니다.",
+          chips: dom.assessOptions,
+          placeholder: "예: FMA-UE, K-MBI, COPM",
+          hint: "입력하신 도구는 온톨로지와 지식그래프에 자동으로 연결됩니다."
+        };
+      }
+      return {
+        q: "마지막 질문입니다! 완성된 AI 연구팀 프롬프트를 주로 어느 AI와 언어로 활용하실 건가요?",
+        sub: "선택하시면 바로 아테네 학당의 8인 학자들이 연구팀 프롬프트를 설계하기 시작합니다.",
+        chips: [
+          "ChatGPT + Claude 모두 · 한국어 논문",
+          "ChatGPT 중심 · 한국어 논문",
+          "Claude 중심 · 한국어 논문",
+          "ChatGPT + Claude 모두 · 영어(SSCI/SCIE) 논문"
+        ],
+        placeholder: "예: ChatGPT와 Claude 모두 사용, 한국어",
+        hint: "답변을 선택하면 즉시 아테네 학당 학자들이 작업을 시작합니다."
+      };
+    }
+
+    function renderStep(idx) {
+      stepIndex = idx;
+      document.getElementById("stage-indicator").textContent = `문답 ${idx + 1} / 5`;
+      document.getElementById("progress-bar").style.width = `${(idx + 1) * 20}%`;
+      document.getElementById("btn-fast-generate").classList.toggle("hidden", idx === 0);
+
+      const step = getStepQuestion(idx);
+      appendBubble("socrates", step.q, step.sub);
+
+      const chipsWrap = document.getElementById("quick-chips");
+      chipsWrap.innerHTML = "";
+      step.chips.forEach(chipText => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "text-left text-xs sm:text-[13px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-600 hover:bg-teal-50 text-slate-700 font-medium transition-colors";
+        b.textContent = chipText;
+        b.addEventListener("click", () => handleUserAnswer(chipText));
+        chipsWrap.appendChild(b);
+      });
+
+      const inp = document.getElementById("socrates-input");
+      inp.value = "";
+      inp.placeholder = step.placeholder;
+      document.getElementById("step-hint").textContent = step.hint;
+    }
+
+    function handleUserAnswer(raw) {
+      const val = (raw || "").trim();
+      if (!val) {
+        showToast("내용을 입력하거나 선택지를 눌러주세요.");
+        return;
+      }
+      appendBubble("user", val);
+
+      if (stepIndex === 0) answers.topic = val;
+      else if (stepIndex === 1) answers.population = val.includes("AI 추천") ? "" : val;
+      else if (stepIndex === 2) answers.researchType = val.replace(" (추천)", "");
+      else if (stepIndex === 3) answers.assessments = val.includes("AI 추천") ? "" : val;
+      else if (stepIndex === 4) answers.aiLang = val;
+
+      if (stepIndex < 4) {
+        setTimeout(() => renderStep(stepIndex + 1), 240);
+      } else {
+        startAthensWork();
+      }
+    }
+
+    /* ========================
+       3. 프롬프트 & 온톨로지 생성 엔진
+       ======================== */
+    function buildResearchBundle() {
+      const topic = answers.topic;
+      const domKey = detectDomain(topic + " " + answers.population);
+      const dom = DOMAINS[domKey];
+
+      let rType = answers.researchType;
+      if (!rType || !RESEARCH_TYPES[rType]) rType = detectResearchType(topic);
+      const rt = RESEARCH_TYPES[rType];
+
+      const population = answers.population || dom.popOptions[0];
+      const assessments = answers.assessments || dom.assessOptions[0].replace(" (표준 세트)", "");
+      const language = (answers.aiLang || "").includes("영어") ? "영어 (English)" : "한국어";
+      const targetAI = (answers.aiLang || "").includes("Claude 중심") ? "Claude 중심"
+        : (answers.aiLang || "").includes("ChatGPT 중심") ? "ChatGPT 중심" : "ChatGPT + Claude 모두 사용";
+
+      const config = {
+        topic, domainLabel: dom.label, population, researchType: rType,
+        assessments, journal: dom.journal, language, targetAI,
+        guideline: rt.guideline, stats: rt.stats, focus: rt.focus, dbs: rt.dbs
+      };
+
+      const ontoText = dom.concepts.map(c => `- [${c.cat}] ${c.term} (ICF: ${c.icf} | MeSH: ${c.mesh})`).join("\n");
+      const relText = dom.relations.map(r => `- [${r.ev}] ${r.s} → (${r.r}) → ${r.t}`).join("\n");
+
+      const commonCtx = `[연구 기본 정보]
+- 논문 주제: ${config.topic}
+- 연구 분야: ${config.domainLabel}
+- 연구 대상: ${config.population}
+- 연구 유형: ${config.researchType} (적용 보고지침: ${config.guideline})
+- 평가도구: ${config.assessments}
+- 목표 학술지: ${config.journal}
+- 작성 언어: ${config.language}
+
+[ICF · MeSH 온톨로지 및 지식그래프 관계]
+${ontoText}
+${relText}
+
+${INTEGRITY_RULES}`;
+
+      const agents = [
+        { order: 1, name: "① 연구팀장", role: "전체 연구계획 수립, 8인 에이전트 조율, 단계별 품질 게이트 승인", prompt: `당신은 작업치료학 논문을 총괄하는 [① 연구팀장]입니다.\n\n${commonCtx}\n\n[임무]\n1. 문헌검색→문헌분석→온톨로지→지식그래프→연구설계→통계분석→논문작성→최종검증 순서를 연구유형(${config.researchType})에 맞게 조율하세요.\n2. 각 단계 종료 시 다음 에이전트에 복사·전달할 [인계 요약서]를 작성하고, 모호한 조건은 연구자에게 2~3개 선택지로 질문하세요.` },
+        { order: 2, name: "② 문헌검색 전문가", role: "PubMed·CINAHL·Google Scholar·RISS 맞춤형 검색전략 및 불리언 검색식 수립", prompt: `당신은 [② 문헌검색 전문가]입니다.\n\n${commonCtx}\n\n[임무]\n1. PICO/PCC 키워드와 MeSH 표준어를 조합해 ${config.dbs}에서 바로 실행할 수 있는 검색식을 작성하세요.\n2. 절대 가상 논문이나 허위 DOI를 생성하지 말고, 문헌 선정·제외 기준과 DOI 검증 체크리스트를 제공하세요.` },
+        { order: 3, name: "③ 문헌분석 전문가", role: "선행연구 데이터 추출, 비뚤림 위험 평가, 연구 공백(Research Gap) 도출", prompt: `당신은 [③ 문헌분석 전문가]입니다.\n\n${commonCtx}\n\n[임무]\n1. 연구자가 실제 제공한 문헌만 분석하며, 문헌 제공 전에는 근거 추출 매트릭스 양식과 질평가 프레임워크를 먼저 제시하세요.\n2. 문헌에서 확인된 사실은 [근거 확인], 연구 공백에서 도출한 아이디어는 [AI 추론]으로 구분하세요.` },
+        { order: 4, name: "④ 온톨로지·지식그래프 전문가", role: "ICF·MeSH·OTPF-4 개념 구조화 및 문헌근거/AI가설 지식그래프 정교화", prompt: `당신은 [④ 온톨로지·지식그래프 전문가]입니다.\n\n${commonCtx}\n\n[임무]\n1. 모든 연구개념을 WHO ICF(b/s/d/e), MeSH, OTPF-4 기준으로 정의하세요.\n2. 개념 간 관계를 [문헌 확인]과 [AI 가설]로 분리하고 논문 서론·방법용 개념적 기틀(Conceptual Framework)을 작성하세요.` },
+        { order: 5, name: "⑤ 연구설계 전문가", role: `${config.researchType} 설계, TIDieR 중재 프로토콜, 평가도구 및 IRB 윤리계획`, prompt: `당신은 [⑤ 연구설계 전문가]입니다.\n\n${commonCtx}\n\n[임무]\n1. ${config.guideline}에 맞춰 ${config.focus}을 반영한 상세 연구방법을 설계하세요.\n2. 평가도구(${config.assessments})의 타당도·신뢰도 점검 포인트와 IRB·개인정보 보호 계획을 포함하세요.` },
+        { order: 6, name: "⑥ 통계분석 전문가", role: "통계분석계획(SAP), G*Power 표본크기 가이드 및 실제 결과의 임상적 해석", prompt: `당신은 [⑥ 통계분석 전문가]입니다.\n\n${commonCtx}\n\n[임무]\n1. ${config.stats} 중심의 통계분석계획서(SAP)와 G*Power 설정 가이드를 작성하세요.\n2. 절대 가상 데이터나 조작된 p-value를 만들지 말고, 실제 수치가 제공되면 효과크기와 임상적 의의(MCID)를 함께 해석하세요.` },
+        { order: 7, name: "⑦ 논문작성 전문가", role: `${config.journal} 투고 규정과 ${config.guideline} 기반 IMRaD 원고 작성`, prompt: `당신은 [⑦ 논문작성 전문가]입니다.\n\n${commonCtx}\n\n[임무]\n1. ${config.journal} 형식과 ${config.guideline}에 맞춰 ${config.language}로 초록·서론·방법·결과·논의 초안을 작성하세요.\n2. 확보되지 않은 수치나 문헌은 임의로 채우지 말고 [연구자 실제 데이터 입력 필요] / [검증된 DOI 삽입 필요]로 표시하세요.` },
+        { order: 8, name: "⑧ 학술지 심사위원", role: "논리 오류, 통계 해석, 연구윤리, 환각 위험 및 보고지침 준수 최종 감사", prompt: `당신은 ${config.journal}의 [⑧ 학술지 심사위원]입니다.\n\n${commonCtx}\n\n[임무]\n1. 제출된 계획서·원고에서 미검증 문헌, 과잉 일반화, 윤리·보고지침(${config.guideline}) 누락을 엄격히 점검하세요.\n2. Major/Minor Revision 심사평과 수정 우선순위를 제시하세요.` }
+      ];
+
+      let steps = [
+        "1단계: 문헌검색 (② 문헌검색 전문가)",
+        "2단계: 문헌분석 및 연구 공백 탐색 (③ 문헌분석 전문가)",
+        "3단계: ICF·MeSH 온톨로지 구축 (④ 온톨로지 전문가)",
+        "4단계: 지식그래프 및 개념적 기틀 생성 (④ 온톨로지 전문가)",
+        `5단계: ${config.guideline} 연구설계·IRB (⑤ 연구설계 전문가)`,
+        `6단계: 통계분석계획 및 결과 해석 (⑥ 통계분석 전문가)`,
+        `7단계: ${config.language} IMRaD 논문작성 (⑦ 논문작성 전문가)`,
+        "8단계: 논리·윤리·보고지침 최종 심사 (⑧ 학술지 심사위원)"
+      ];
+      if (rType === "체계적 문헌고찰" || rType === "메타분석") {
+        steps = [
+          "1단계: PROSPERO 프로토콜 및 선정기준 설계 (⑤ 연구설계 전문가)",
+          "2단계: DB별 PICO/MeSH 체계적 문헌검색 (② 문헌검색 전문가)",
+          "3단계: 선별·데이터 추출 및 비뚤림 위험 평가 (③ 문헌분석 전문가)",
+          "4단계: ICF·MeSH 온톨로지 및 지식그래프 구조화 (④ 온톨로지 전문가)",
+          "5단계: 근거 합성 / 메타분석 통계 검증 (⑥ 통계분석 전문가)",
+          `6단계: PRISMA 2020 기반 ${config.language} 논문작성 (⑦ 논문작성 전문가)`,
+          "7단계: 학술지 심사위원 최종 감사 (⑧ 학술지 심사위원)"
+        ];
+      }
+
+      const chatgptPrompt = `# 작업치료학 AI 다중 에이전트 연구팀 통합 프롬프트 (ChatGPT용)
+
+당신은 아래 작업치료학 연구를 지원하는 **8인 전문 AI 연구팀**입니다.
+항상 **① 연구팀장**으로 시작하여 전체 흐름을 관리하고, 사용자가 "1단계 시작", "다음 단계", "심사위원 검토"라고 입력하면 해당 전문 에이전트로 전환해 협업하세요.
+
+${commonCtx}
+
+[8인 전문 에이전트 구성]
+${agents.map(a => `- ${a.name}: ${a.role}`).join("\n")}
+
+[연구유형 맞춤형 실행 순서]
+${steps.map(s => `- ${s}`).join("\n")}
+
+[첫 응답 지시]
+지금 바로 **① 연구팀장**으로서 본 연구의 킥오프 브리핑을 제공하고, 연구자가 확인하면 좋을 핵심 질문 2가지와 함께 "1단계를 시작할까요?"라고 물어보세요.`;
+
+      const claudePrompt = `<system_role>
+당신은 작업치료학 학술논문 작성을 지원하는 8인 다중 AI 에이전트 연구팀입니다.
+기본적으로 [① 연구팀장]이 전체 흐름을 조율하며, 각 단계에서 해당 전문 에이전트의 방법론을 엄밀히 적용합니다.
+</system_role>
+
+<research_context>
+  <topic>${config.topic}</topic>
+  <domain>${config.domainLabel}</domain>
+  <population>${config.population}</population>
+  <research_type>${config.researchType}</research_type>
+  <reporting_guideline>${config.guideline}</reporting_guideline>
+  <assessments>${config.assessments}</assessments>
+  <target_journal>${config.journal}</target_journal>
+  <language>${config.language}</language>
+</research_context>
+
+<ontology_and_knowledge_graph>
+${ontoText}
+${relText}
+</ontology_and_knowledge_graph>
+
+<agents>
+${agents.map(a => `  <agent id="${a.order}" name="${a.name}" role="${a.role}" />`).join("\n")}
+</agents>
+
+<workflow>
+${steps.map((s, i) => `  <step order="${i + 1}">${s}</step>`).join("\n")}
+</workflow>
+
+<academic_integrity>
+${INTEGRITY_RULES}
+</academic_integrity>
+
+<interaction_rules>
+1. 매 응답 상단에 [현재 활성 에이전트]와 [진행 단계]를 표시하세요.
+2. 문헌 근거는 [근거 확인], AI 가설은 [AI 추론]으로 구분하고 가상 논문·허위 DOI·가상 통계를 절대 생성하지 마세요.
+3. 각 단계 종료 시 다음 단계로 복사·전달할 <handoff_summary>를 제공하고 연구자 확인 후 진행하세요.
+4. 지금 첫 응답에서는 [① 연구팀장]으로 킥오프 브리핑과 1단계 착수 여부를 안내하세요.
+</interaction_rules>`;
+
+      return { config, dom, agents, steps, chatgptPrompt, claudePrompt };
+    }
+
+    /* ========================
+       4. 아테네 학당 도트(픽셀아트) 애니메이션
+       ======================== */
+    function drawPixelRect(ctx, x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawScholar(ctx, x, y, robeColor, accentColor, hairColor, pose, stepPhase, facing) {
+      const walkStep = Math.floor(stepPhase) % 4;
+      const isMoving = (pose === "walk_scroll" || pose === "pace_book" || pose === "stroll_up" || pose === "stroll_out");
+      const bob = isMoving ? ((walkStep === 1 || walkStep === 3) ? -1 : 0) : ((walkStep % 2 === 0) ? 0 : -1);
+      const sy = y + bob;
+      const dir = facing || 1;
+
+      // 바닥 그림자
+      drawPixelRect(ctx, x - 5, y + 19, 10, 2, "#E2E8F0");
+
+      // 움직이는 발 (걷기/종종걸음 모션)
+      if (isMoving) {
+        const leftFootY = (walkStep === 1) ? y + 16 : y + 17;
+        const rightFootY = (walkStep === 3) ? y + 16 : y + 17;
+        const stride = (walkStep === 1) ? 1 : (walkStep === 3 ? -1 : 0);
+        drawPixelRect(ctx, x - 3 + stride, leftFootY, 2, 2, "#92400E");
+        drawPixelRect(ctx, x + 1 - stride, rightFootY, 2, 2, "#92400E");
+        // 종종걸음 먼지 톡톡
+        if (walkStep === 1 || walkStep === 3) {
+          drawPixelRect(ctx, x - dir * 7, y + 18, 2, 1, "#CBD5E1");
+          drawPixelRect(ctx, x - dir * 9, y + 17, 1, 1, "#E2E8F0");
+        }
+      } else {
+        drawPixelRect(ctx, x - 3, y + 17, 2, 2, "#92400E");
+        drawPixelRect(ctx, x + 1, y + 17, 2, 2, "#92400E");
+      }
+
+      // 토가/로브 몸통 (살짝 흔들리는 옷자락)
+      drawPixelRect(ctx, x - 4, sy + 7, 8, 10, robeColor);
+      drawPixelRect(ctx, x - 3, sy + 8, 2, 8, accentColor);
+      if (isMoving && (walkStep === 1 || walkStep === 3)) {
+        drawPixelRect(ctx, x - dir * 5, sy + 14, 1, 3, robeColor);
+      }
+
+      // 머리 & 얼굴
+      drawPixelRect(ctx, x - 3, sy + 1, 6, 6, "#FDE68A");
+      drawPixelRect(ctx, x - 3, sy, 6, 2, hairColor);
+      drawPixelRect(ctx, x - 4, sy + 1, 1, 3, hairColor);
+      drawPixelRect(ctx, x + 3, sy + 1, 1, 3, hairColor);
+      // 방향을 바라보는 귀여운 눈 & 볼터치
+      const eyeShift = dir > 0 ? 0 : -1;
+      drawPixelRect(ctx, x - 1 + eyeShift, sy + 3, 1, 1, "#1E293B");
+      drawPixelRect(ctx, x + 2 + eyeShift, sy + 3, 1, 1, "#1E293B");
+      drawPixelRect(ctx, x - 3, sy + 4, 1, 1, "#FCA5A5");
+      drawPixelRect(ctx, x + 2, sy + 4, 1, 1, "#FCA5A5");
+
+      // 포즈별 부지런한 손동작 & 연구 소품
+      if (pose === "stroll_up") {
+        // 플라톤: 걸으며 하늘(이데아/온톨로지) 가리키며 열띤 토론
+        const armY = sy + 2 + (walkStep % 2);
+        drawPixelRect(ctx, x + 4, armY, 2, 6, "#FDE68A");
+        drawPixelRect(ctx, x - 6, sy + 9, 3, 4, "#0F766E");
+      } else if (pose === "stroll_out") {
+        // 아리스토텔레스: 손짓을 앞뒤로 흔들며 임상 근거 설명
+        const reach = (walkStep % 2 === 0) ? 0 : -1;
+        drawPixelRect(ctx, x - 7 + reach, sy + 9, 4, 2, "#FDE68A");
+        drawPixelRect(ctx, x + 4, sy + 10, 3, 4, "#F59E0B");
+      } else if (pose === "walk_scroll") {
+        // 문헌검색 학자: 두루마리 뭉치를 품에 안고 종종걸음으로 배달
+        drawPixelRect(ctx, x + dir * 4, sy + 7, 4, 2, "#FEF3C7");
+        drawPixelRect(ctx, x + dir * 4, sy + 10, 4, 2, "#FDE68A");
+        drawPixelRect(ctx, x + dir * 4, sy + 7, 1, 5, "#B45309");
+      } else if (pose === "pace_book") {
+        // 문헌분석 학자: 책을 펼친 채 걸어다니며 페이지 팔락팔락
+        drawPixelRect(ctx, x + dir * 4, sy + 8, 5, 4, "#FFFFFF");
+        drawPixelRect(ctx, x + dir * 4, sy + 11, 5, 1, "#475569");
+        if (walkStep % 2 === 0) {
+          drawPixelRect(ctx, x + dir * 6, sy + 6, 2, 2, "#F8FAFC");
+        }
+      } else if (pose === "write") {
+        // 헤라클레이토스(통계학자): 책상에서 깃펜을 좌우로 빠르게 쓱쓱 필기
+        drawPixelRect(ctx, x - 6, sy + 12, 12, 5, "#CBD5E1");
+        drawPixelRect(ctx, x - 4, sy + 10, 8, 2, "#FFFFFF");
+        const penX = x - 2 + (walkStep % 4);
+        drawPixelRect(ctx, penX, sy + 8, 1, 3, "#0F172A");
+        drawPixelRect(ctx, penX + 1, sy + 7, 2, 1, "#0D9488");
+      } else if (pose === "graph") {
+        // 유클리드(지식그래프 학자): 석판에 노드와 엣지를 실시간으로 그려나감
+        drawPixelRect(ctx, x + 5, sy + 7, 14, 11, "#1E293B");
+        drawPixelRect(ctx, x + 6, sy + 8, 12, 9, "#334155");
+        // 팔이 석판 위를 바쁘게 움직임
+        const handX = x + 7 + (walkStep % 3) * 3;
+        const handY = sy + 10 + (walkStep % 2) * 3;
+        drawPixelRect(ctx, x + 4, sy + 10, 3, 2, "#FDE68A");
+        // 실시간으로 켜지는 지식그래프 노드들
+        drawPixelRect(ctx, x + 7, sy + 9, 2, 2, "#38BDF8");
+        if (walkStep >= 1) drawPixelRect(ctx, x + 10, sy + 11, 2, 2, "#FBBF24");
+        if (walkStep >= 2) drawPixelRect(ctx, x + 13, sy + 14, 2, 2, "#34D399");
+        if (walkStep >= 3) drawPixelRect(ctx, x + 14, sy + 9, 2, 2, "#F472B6");
+        drawPixelRect(ctx, handX, handY, 1, 1, "#FFFFFF");
+      } else if (pose === "magnify") {
+        // 학술지 심사위원: 돋보기를 좌우로 움직이며 원고 검수
+        drawPixelRect(ctx, x - 7, sy + 11, 5, 4, "#FFFFFF");
+        const mgX = x - 6 + (walkStep % 3);
+        drawPixelRect(ctx, mgX, sy + 8, 3, 3, "#38BDF8");
+        drawPixelRect(ctx, mgX + 1, sy + 9, 1, 1, "#E0F2FE");
+        drawPixelRect(ctx, mgX + 2, sy + 11, 1, 2, "#475569");
+      } else {
+        // 피타고라스(연구설계 학자): 손을 위아래로 흔들며 열정적으로 설명
+        const armY = sy + 7 + (walkStep % 2) * 2;
+        drawPixelRect(ctx, x + 4, armY, 3, 2, "#FDE68A");
+        drawPixelRect(ctx, x - 6, sy + 10, 3, 4, "#FEF3C7");
+      }
+    }
+
+    function drawPixelBubble(ctx, x, y, text, color) {
+      const w = text.length * 5 + 10;
+      drawPixelRect(ctx, x - w / 2, y, w, 12, "#FFFFFF");
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(x - w / 2) + 0.5, Math.round(y) + 0.5, w, 12);
+      drawPixelRect(ctx, x - 1, y + 12, 2, 2, color);
+      ctx.fillStyle = color;
+      ctx.font = "bold 7px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(text, x, y + 9);
+    }
+
+    function startAthensAnimation(onComplete) {
+      const canvas = document.getElementById("athens-canvas");
+      const ctx = canvas.getContext("2d");
+      const statusEl = document.getElementById("athens-status");
+      const progressEl = document.getElementById("athens-progress");
+
+      const stages = [
+        { pct: 14, msg: "① 연구팀장이 소크라테스 문답 내용을 정리하고 있습니다…" },
+        { pct: 28, msg: "② 문헌검색 전문가가 두루마리를 들고 PubMed · MeSH 검색식을 모으는 중…" },
+        { pct: 44, msg: "③ 문헌분석 전문가가 걸어다니며 선행연구 공백을 검토 중입니다…" },
+        { pct: 60, msg: "④ 온톨로지 학자가 석판에 ICF 코드와 지식그래프를 그리고 있습니다…" },
+        { pct: 76, msg: "⑤·⑥ 연구설계 및 통계 학자가 깃펜으로 분석 모형을 계산하는 중…" },
+        { pct: 90, msg: "⑦·⑧ 논문작성 및 학술지 심사위원이 돋보기로 최종 검수 중입니다…" },
+        { pct: 100, msg: "✨ 아테네 학당의 8인 학자가 연구팀 설계를 마쳤습니다!" }
+      ];
+
+      // 8명의 부지런히 움직이는 아테네 학당 도트 학자들 (이동 경로 포함)
+      const scholars = [
+        { baseX: 146, baseY: 66, rangeX: 8,  speed: 0.9,  phase: 0.0, robe: "#DC2626", acc: "#FCA5A5", hair: "#E2E8F0", pose: "stroll_up",   tag: "ICF" },
+        { baseX: 174, baseY: 66, rangeX: 8,  speed: 0.9,  phase: 0.4, robe: "#2563EB", acc: "#93C5FD", hair: "#92400E", pose: "stroll_out",  tag: "EBP" },
+        { baseX: 90,  baseY: 78, rangeX: 34, speed: 1.9,  phase: 0.2, robe: "#059669", acc: "#6EE7B7", hair: "#64748B", pose: "walk_scroll", tag: "MeSH" },
+        { baseX: 230, baseY: 78, rangeX: 28, speed: 1.5,  phase: 1.7, robe: "#7C3AED", acc: "#C4B5FD", hair: "#475569", pose: "pace_book",   tag: "PRISMA" },
+        { baseX: 52,  baseY: 120, rangeX: 4, speed: 1.2,  phase: 0.8, robe: "#D97706", acc: "#FCD34D", hair: "#78350F", pose: "debate",      tag: "OTPF" },
+        { baseX: 118, baseY: 124, rangeX: 0, speed: 2.2,  phase: 0.0, robe: "#0F766E", acc: "#5EEAD4", hair: "#334155", pose: "write",       tag: "p<.05" },
+        { baseX: 202, baseY: 124, rangeX: 0, speed: 2.0,  phase: 1.1, robe: "#0284C7", acc: "#7DD3FC", hair: "#475569", pose: "graph",       tag: "KG" },
+        { baseX: 268, baseY: 120, rangeX: 6, speed: 1.6,  phase: 2.3, robe: "#BE185D", acc: "#F9A8D4", hair: "#1E293B", pose: "magnify",     tag: "APA7" }
+      ];
+
+      // 떠다니는 연구 아이디어/체크 파티클
+      const floaters = [
+        { x: 118, y: 118, ch: "+", color: "#0D9488", offset: 0 },
+        { x: 212, y: 118, ch: "•", color: "#2563EB", offset: 0.33 },
+        { x: 266, y: 112, ch: "✓", color: "#16A34A", offset: 0.66 }
+      ];
+
+      const startTime = performance.now();
+      const totalMs = 6200;
+
+      function render(now) {
+        const elapsed = now - startTime;
+        const sec = elapsed / 1000;
+        const ratio = Math.min(1, elapsed / totalMs);
+        const tick = Math.floor(elapsed / 150);
+
+        // 1. 순백 배경
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, 320, 170);
+
+        // 2. 아테네 학당 미니멀 픽셀 아치 & 기둥
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(160, 74, 52, Math.PI, 0);
+        ctx.stroke();
+        ctx.strokeStyle = "#F1F5F9";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(160, 74, 34, Math.PI, 0);
+        ctx.stroke();
+
+        drawPixelRect(ctx, 26, 26, 12, 82, "#F1F5F9");
+        drawPixelRect(ctx, 24, 24, 16, 4, "#CBD5E1");
+        drawPixelRect(ctx, 282, 26, 12, 82, "#F1F5F9");
+        drawPixelRect(ctx, 280, 24, 16, 4, "#CBD5E1");
+
+        // 3단 대리석 계단
+        drawPixelRect(ctx, 36, 94, 248, 6, "#F8FAFC");
+        drawPixelRect(ctx, 36, 94, 248, 1, "#E2E8F0");
+        drawPixelRect(ctx, 28, 100, 264, 6, "#F1F5F9");
+        drawPixelRect(ctx, 28, 100, 264, 1, "#CBD5E1");
+        drawPixelRect(ctx, 20, 106, 280, 6, "#F8FAFC");
+        drawPixelRect(ctx, 20, 106, 280, 1, "#E2E8F0");
+
+        // 3. 8명의 학자 실시간 위치 계산 및 렌더링
+        const livePositions = scholars.map((sc, idx) => {
+          const wave = Math.sin(sec * sc.speed + sc.phase);
+          const vel = Math.cos(sec * sc.speed + sc.phase);
+          const curX = sc.baseX + wave * sc.rangeX;
+          const curY = sc.baseY + (sc.rangeX > 10 ? Math.abs(Math.sin(sec * 6 + idx)) * -1.2 : 0);
+          const facing = vel >= 0 ? 1 : -1;
+          const stepPhase = sec * (sc.speed * 4.2) + idx;
+          drawScholar(ctx, curX, curY, sc.robe, sc.acc, sc.hair, sc.pose, stepPhase, facing);
+          return { x: curX, y: curY, tag: sc.tag };
+        });
+
+        // 4. 부지런히 떠오르는 작은 연구 기호 (+, •, ✓)
+        floaters.forEach(f => {
+          const p = (sec * 0.7 + f.offset) % 1;
+          const fy = f.y - p * 18;
+          ctx.fillStyle = f.color;
+          ctx.globalAlpha = 1 - p;
+          ctx.font = "bold 8px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(f.ch, f.x + Math.sin(sec * 4 + f.offset * 6) * 3, fy);
+          ctx.globalAlpha = 1;
+        });
+
+        // 5. 학자 머리 위를 따라다니는 실시간 픽셀 말풍선 2개
+        const activeIdx1 = Math.floor(sec * 1.1) % livePositions.length;
+        const activeIdx2 = (activeIdx1 + 3) % livePositions.length;
+        const p1 = livePositions[activeIdx1];
+        const p2 = livePositions[activeIdx2];
+        const floatBob = Math.sin(sec * 6) * 1.5;
+        drawPixelBubble(ctx, p1.x, p1.y - 19 + floatBob, p1.tag, "#0F766E");
+        drawPixelBubble(ctx, p2.x, p2.y - 19 - floatBob, p2.tag, "#D97706");
+
+        // 6. 아치 아래 반짝이는 영감 픽셀 스파클
+        const spX = 148 + ((tick * 7) % 28);
+        const spY = 34 + Math.sin(sec * 5) * 4;
+        drawPixelRect(ctx, spX, spY, 2, 2, "#F59E0B");
+        drawPixelRect(ctx, spX - 2, spY + 2, 2, 2, "#14B8A6");
+        drawPixelRect(ctx, spX + 2, spY + 2, 2, 2, "#14B8A6");
+
+        // 진행 텍스트 업데이트
+        const stageIdx = Math.min(stages.length - 1, Math.floor(ratio * stages.length));
+        statusEl.textContent = stages[stageIdx].msg;
+        progressEl.style.width = `${Math.max(8, Math.round(ratio * 100))}%`;
+
+        if (ratio < 1) {
+          animFrameId = requestAnimationFrame(render);
+        } else {
+          animTimeoutId = setTimeout(onComplete, 420);
+        }
+      }
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      if (animTimeoutId) clearTimeout(animTimeoutId);
+      animFrameId = requestAnimationFrame(render);
+    }
+
+    /* ========================
+       5. 화면 전환 및 결과 렌더링
+       ======================== */
+    function showView(name) {
+      document.getElementById("view-socrates").classList.toggle("hidden", name !== "socrates");
+      document.getElementById("view-athens").classList.toggle("hidden", name !== "athens");
+      document.getElementById("view-result").classList.toggle("hidden", name !== "result");
+      document.getElementById("btn-top-restart").classList.toggle("hidden", name === "socrates");
+
+      const ind = document.getElementById("stage-indicator");
+      if (name === "athens") ind.textContent = "아테네 학당 연구 중…";
+      else if (name === "result") ind.textContent = "프롬프트 완성";
+    }
+
+    function startAthensWork() {
+      currentBundle = buildResearchBundle();
+      showView("athens");
+      startAthensAnimation(() => {
+        renderResultView();
+        showView("result");
+      });
+    }
+
+    function switchResultMode(mode) {
+      activeResultMode = mode;
+      document.querySelectorAll(".rmode-btn").forEach(btn => {
+        const active = btn.dataset.rmode === mode;
+        btn.className = `rmode-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+      });
+
+      const mainCard = document.getElementById("result-main-card");
+      const agentsCard = document.getElementById("result-agents-card");
+      const ontoCard = document.getElementById("result-ontology-card");
+
+      mainCard.classList.toggle("hidden", mode !== "chatgpt" && mode !== "claude");
+      agentsCard.classList.toggle("hidden", mode !== "agents");
+      ontoCard.classList.toggle("hidden", mode !== "ontology");
+
+      if (mode === "chatgpt") {
+        document.getElementById("card-title").textContent = "ChatGPT용 통합 프롬프트";
+        document.getElementById("card-desc").textContent = "ChatGPT 새 대화창(또는 Custom GPT)에 붙여넣고 '1단계 시작'을 입력하면 8인 연구팀이 가동됩니다.";
+        document.getElementById("main-prompt-pre").textContent = currentBundle.chatgptPrompt;
+      } else if (mode === "claude") {
+        document.getElementById("card-title").textContent = "Claude용 통합 프롬프트 (XML 구조화)";
+        document.getElementById("card-desc").textContent = "Claude 새 대화창 또는 Claude Projects 지침에 그대로 붙여넣어 바로 연구를 시작하세요.";
+        document.getElementById("main-prompt-pre").textContent = currentBundle.claudePrompt;
+      }
+    }
+
+    function renderResultView() {
+      const b = currentBundle;
+      document.getElementById("result-summary-line").textContent =
+        `${b.config.domainLabel} · ${b.config.researchType} (${b.config.guideline}) · ${b.config.language}`;
+
+      // 8인 에이전트 개별 복사 카드
+      const agWrap = document.getElementById("result-agents-card");
+      agWrap.innerHTML = b.agents.map((a, i) => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-sm text-teal-800">${escapeHtml(a.name)}</span>
+              <span class="text-xs text-slate-500 ml-1.5">${escapeHtml(a.role)}</span>
+            </div>
+            <button type="button" data-agent-idx="${i}" class="copy-single-agent px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-pre bg-slate-950 text-slate-100 rounded-xl p-3.5 max-h-48 overflow-y-auto">${escapeHtml(a.prompt)}</pre>
+        </div>`).join("");
+
+      agWrap.querySelectorAll(".copy-single-agent").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ag = currentBundle.agents[Number(btn.dataset.agentIdx)];
+          copyText(ag.prompt, `${ag.name} 프롬프트가`);
+        });
+      });
+
+      // 온톨로지 · 지식그래프 관계 · 단계별 실행계획
+      document.getElementById("result-ontology-card").innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">ICF · MeSH 기반 핵심 온톨로지</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            ${b.dom.concepts.map(c => `
+              <div class="border border-slate-100 bg-slate-50 rounded-xl p-3">
+                <div class="font-bold text-slate-900">${escapeHtml(c.term)}</div>
+                <div class="text-slate-500 mt-0.5">${escapeHtml(c.cat)} · ICF: ${escapeHtml(c.icf)} · MeSH: ${escapeHtml(c.mesh)}</div>
+              </div>`).join("")}
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-900">지식그래프 관계 (문헌 확인 vs AI 가설)</h3>
+          <div class="space-y-1.5 text-xs">
+            ${b.dom.relations.map(r => `
+              <div class="flex flex-wrap items-center gap-2 py-1.5 border-b border-slate-100 last:border-0">
+                <span class="px-2 py-0.5 rounded-full font-semibold ${r.ev === "문헌 확인" ? "bg-teal-50 text-teal-800" : "bg-orange-50 text-orange-700"}">${escapeHtml(r.ev)}</span>
+                <span class="font-semibold text-slate-800">${escapeHtml(r.s)}</span>
+                <span class="text-slate-400">→ (${escapeHtml(r.r)}) →</span>
+                <span class="font-semibold text-slate-800">${escapeHtml(r.t)}</span>
+              </div>`).join("")}
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-900">연구 수행 단계별 실행계획 (${escapeHtml(b.config.researchType)})</h3>
+          <ol class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+            ${b.steps.map(s => `<li class="py-1 border-b border-slate-100 last:border-0">${escapeHtml(s)}</li>`).join("")}
+          </ol>
+        </div>`;
+
+      const defaultMode = b.config.targetAI === "Claude 중심" ? "claude" : "chatgpt";
+      switchResultMode(defaultMode);
+    }
+
+    function downloadBundle(ext) {
+      if (!currentBundle) return;
+      const b = currentBundle;
+      let content = "", mime = "text/plain";
+      if (ext === "json") {
+        content = JSON.stringify(b, null, 2);
+        mime = "application/json";
+      } else {
+        content = `# 작업치료 AI 연구팀 프롬프트 패키지\n- 논문 주제: ${b.config.topic}\n- 연구 대상: ${b.config.population}\n- 연구 유형: ${b.config.researchType} (${b.config.guideline})\n- 평가도구: ${b.config.assessments}\n\n## ChatGPT 통합 프롬프트\n${b.chatgptPrompt}\n\n## Claude 통합 프롬프트\n${b.claudePrompt}\n\n## 8인 전문 에이전트 개별 프롬프트\n${b.agents.map(a => `### ${a.name}\n${a.prompt}`).join("\n\n")}\n`;
+        mime = ext === "md" ? "text/markdown" : "text/plain";
+      }
+      const blob = new Blob([content], { type: mime + ";charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ot_ai_research_team.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`ot_ai_research_team.${ext} 파일을 저장했습니다.`);
+    }
+
+    function resetToStart() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      if (animTimeoutId) clearTimeout(animTimeoutId);
+      answers = { topic: "", population: "", researchType: "", assessments: "", aiLang: "" };
+      currentBundle = null;
+      document.getElementById("chat-log").innerHTML = "";
+      showView("socrates");
+      renderStep(0);
+    }
+
+    /* ========================
+       6. 이벤트 바인딩 & 초기화
+       ======================== */
+    function init() {
+      document.getElementById("socrates-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleUserAnswer(document.getElementById("socrates-input").value);
+      });
+
+      document.getElementById("btn-fast-generate").addEventListener("click", () => {
+        if (!answers.topic) {
+          showToast("먼저 논문 주제를 입력해 주세요.");
+          return;
+        }
+        startAthensWork();
+      });
+
+      document.getElementById("btn-skip-anim").addEventListener("click", () => {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        if (animTimeoutId) clearTimeout(animTimeoutId);
+        renderResultView();
+        showView("result");
+      });
+
+      document.getElementById("btn-copy-main").addEventListener("click", () => {
+        if (!currentBundle) return;
+        const txt = activeResultMode === "claude" ? currentBundle.claudePrompt : currentBundle.chatgptPrompt;
+        const label = activeResultMode === "claude" ? "Claude 통합 프롬프트가" : "ChatGPT 통합 프롬프트가";
+        copyText(txt, label);
+      });
+
+      document.querySelectorAll(".rmode-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchResultMode(btn.dataset.rmode));
+      });
+
+      document.getElementById("dl-md").addEventListener("click", () => downloadBundle("md"));
+      document.getElementById("dl-txt").addEventListener("click", () => downloadBundle("txt"));
+      document.getElementById("dl-json").addEventListener("click", () => downloadBundle("json"));
+
+      document.getElementById("btn-replay-athens").addEventListener("click", () => {
+        showView("athens");
+        startAthensAnimation(() => showView("result"));
+      });
+
+      document.getElementById("btn-restart").addEventListener("click", resetToStart);
+      document.getElementById("btn-top-restart").addEventListener("click", resetToStart);
+
+      resetToStart();
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
